@@ -28,14 +28,22 @@
 .letter-source-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.letter-source-item{background:#fff;border:1px solid #dbe4e1;border-radius:10px;padding:10px;font-size:12px}.letter-source-item strong{display:block;color:#075e54;margin-bottom:4px}.letter-source-item.ok{border-left:4px solid #059669}.letter-source-item.warn{border-left:4px solid #ea580c}.letter-integration-title{font-weight:bold;font-size:15px;margin-bottom:4px}.letter-auto{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px}.letter-auto-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.letter-auto-grid div{font-size:12px}.letter-auto-grid b{display:block;color:#475569;margin-bottom:3px}@media(max-width:700px){.letter-source-grid,.letter-auto-grid{grid-template-columns:1fr}}
 
 .auth-panel{max-width:520px;margin:40px auto;padding:26px;background:#fff;border:1px solid #dfe8e5;border-radius:18px;box-shadow:0 4px 18px #0001}.auth-panel h2{margin-bottom:8px}.auth-panel p{color:#68736f;font-size:13px;line-height:1.5;margin-bottom:18px}.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.auth-status{margin-top:14px}.account-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px;padding:12px 15px;border-radius:12px;background:#eef8f5}.account-bar .small{margin:0}.hidden-auth{display:none!important}
+
+.tm-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:#f1f6f4;border-bottom:1px solid #dbe4e1;font:14px Arial}
+.tm-bar select{max-width:100%;padding:6px 8px}.tm-bar label{font-weight:700}.tm-role{background:#1f7a5c;color:#fff;border-radius:99px;padding:2px 10px;font-size:12px}
+body.tm-locked .page:not(#account){display:none!important}body.tm-locked #tmBar{display:none}
+.bid-card{border:1px solid #dbe4e1;border-radius:12px;padding:12px;margin:10px 0;background:#fff}.bid-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pay-panel{margin-top:12px;border-top:1px dashed #cfd9d6;padding-top:10px}.pay-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #eef2f1}
+.pay-form{margin-top:10px}
 </style>
 <script src="database.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
-<body>
+<body class="tm-locked">
 <header class="header"><div class="header-inner"><h1>🤖 TenderMate AI</h1><p>Your Personal Tender & Business Assistant</p></div></header>
+<div id="tmBar" class="tm-bar"></div>
 <div class="container">
 <section id="home" class="page active">
 <div class="stat-grid"><div class="stat"><strong id="statTenders">0</strong><span>Tenders</span></div><div class="stat"><strong id="statDocuments">0</strong><span>Documents</span></div><div class="stat"><strong id="statWorkOrders">0</strong><span>Work Orders</span></div><div class="stat"><strong id="statBills">0</strong><span>Bills</span></div></div>
@@ -54,6 +62,9 @@
 </div>
 <h2 class="section-title">Business Modules</h2>
 <div class="grid">
+<div class="card" onclick="openPage('bids')"><div class="icon">🎯</div><h3>Tender Pool &amp; Bids</h3><p>Choose tenders this nursery bids for. Stages, EMD, fee, SD and APS payments.</p></div>
+<div class="card" onclick="openPage('nursery')"><div class="icon">🏢</div><h3>Nursery Profile</h3><p>PAN, GSTIN, bank account and signatory for the selected nursery.</p></div>
+<div class="card" onclick="openPage('team')"><div class="icon">👥</div><h3>Team</h3><p>Owner only: add Data entry staff, managers or view-only users.</p></div>
 <div class="card" onclick="openPage('tenders')"><div class="icon">📑</div><h3>Tender Analysis</h3><p>Store and analyse GeM and Department tender conditions.</p></div>
 <div class="card" onclick="openPage('documents')"><div class="icon">📂</div><h3>My Documents</h3><p>Maintain your certificates and business documents.</p></div>
 <div class="card" onclick="openPage('shortfall')"><div class="icon">⚠️</div><h3>Shortfall Documents</h3><p>Check tender requirements against your documents.</p></div>
@@ -223,19 +234,25 @@
 
 <section id="bills" class="page"><button class="back" onclick="home()">← Back</button><div class="panel"><h2>🧾 Bill Generator</h2><div class="form-grid"><div><label>Bill Number</label><input id="billNumber"></div><div><label>Date</label><input id="billDate" type="date"></div><div><label>Buyer</label><input id="billBuyer"></div><div><label>Quantity</label><input id="billQty" type="number"></div><div><label>Rate</label><input id="billRate" type="number" step="0.01"></div><div><label>GST %</label><input id="billGST" type="number" step="0.01" value="0"></div></div><button onclick="saveBill()">Save Bill</button><div id="billResult"></div><div id="billList" style="margin-top:18px"></div></div></section>
 
+<section id="bids" class="page"><button class="back" onclick="home()">← Back</button><div class="panel"><h2>🎯 Tender Pool &amp; Bids</h2><p class="panel-subtitle">Every tender uploaded in Tender Analysis is in this common pool. Choose Participate for the nursery selected at the top. Stages and payments are kept separately for each nursery.</p>
+<div class="form-grid"><div><label>Show</label><select id="bidView" onchange="tmRenderBids()"><option value="open">Waiting for a decision</option><option value="part">Participating</option><option value="won">Won</option><option value="no">Not interested</option><option value="all">All tenders</option></select></div><div><label>Search</label><input id="bidSearch" oninput="tmRenderBids()" placeholder="Tender number, division, department"></div></div>
+<div id="bidList"></div></div></section>
+<section id="nursery" class="page"><button class="back" onclick="home()">← Back</button><div class="panel"><h2>🏢 Nursery Profile</h2><div id="nurseryForm"></div></div>
+<div class="panel" id="nurseryNewBox"><h2>Add a nursery</h2><p class="panel-subtitle">Each nursery has its own work orders, bills, documents, payments and dashboard. Tenders are shared.</p><label>Nursery name</label><input id="newNurseryName" placeholder="Name of the firm"><button onclick="tmCreateNursery()">Add nursery</button></div></section>
+<section id="team" class="page"><button class="back" onclick="home()">← Back</button><div class="panel"><h2>👥 Team</h2><div id="teamBody"></div></div></section>
 <section id="account" class="page"><button class="back" onclick="home()">← Back</button><div class="auth-panel">
 <h2>🔐 TenderMate Account</h2>
-<p>Use one TenderMate account on your computer and mobile. Your cloud records are protected by Supabase Row Level Security and belong to your account.</p>
+<p>Sign in with the email and password created for you. Your nurseries and tenders are loaded from the cloud, so the same login works on your computer and mobile.</p>
 <div id="accountCurrent" class="result" style="margin-bottom:14px"></div>
 <label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="your@email.com">
 <label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Minimum 6 characters">
-<label>Confirm Password</label><input id="authPassword2" type="password" autocomplete="new-password" placeholder="Repeat password">
-<div class="auth-actions"><button onclick="tmAuthSignIn()">Sign In</button><button class="secondary" onclick="tmAuthCreateOrUpgrade()">Create / Upgrade Account</button><button class="light" onclick="tmAuthSignOut()">Sign Out</button></div>
+
+<div class="auth-actions"><button onclick="tmAuthSignIn()">Sign In</button><button class="light" onclick="tmAuthSignOut()">Sign Out</button></div>
 <div id="authResult" class="auth-status"></div>
 </div></section>
 <section id="settings" class="page"><button class="back" onclick="home()">← Back</button><div class="panel"><h2>⚙️ Settings & Backup</h2><p class="panel-subtitle">TenderMate uses Supabase for cloud records, with browser-local storage retained as a working cache and backup. Original uploaded PDFs/images remain in this browser for now; cloud file storage can be added separately.</p><div id="accountBar" class="account-bar"><div><b>Account:</b> <span id="tmAccountLabel">Checking...</span><div class="small">Use the same account on your computer and mobile.</div></div><button class="light" onclick="openPage('account');renderAccountPage()">Manage Account</button></div><div class="result" style="margin-bottom:14px"><b>Cloud status:</b> <span id="tmSettingsCloudStatus">Connecting...</span></div><div class="actions"><button onclick="exportBackup()">⬇ Export Backup JSON</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">⬆ Restore Backup JSON</button><button class="danger" onclick="clearAllData()">Delete All Local Data</button></div><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restoreBackup(event)"><div id="settingsResult"></div><div class="result" style="margin-top:18px"><b>Current storage:</b> <span id="storageSummary"></span><br><span class="small">Source PDFs selected in the Tender Analysis screen are currently stored as file metadata/reference only, not as binary PDF files.</span></div></div></section>
 
-<div class="footer">TenderMate AI — cloud sync build 2026-10-03-v3</div>
+<div class="footer">TenderMate AI — update 1 (nurseries, tender pool, roles) 2026-12-23</div>
 </div>
 
 <script>
@@ -248,7 +265,7 @@
 const DBKEY='TenderMateDB';
 function loadDB(){try{const saved=localStorage.getItem(DBKEY);if(saved){const parsed=JSON.parse(saved);window.TenderMateDB=Object.assign(window.TenderMateDB||{},parsed)}}catch(e){console.warn(e)} normalizeDB();}
 function normalizeDB(){const f=['tenders','documents','workOrders','deliveryChallans','bills','letters','rates'];if(!window.TenderMateDB)window.TenderMateDB={};f.forEach(k=>{if(!Array.isArray(window.TenderMateDB[k]))window.TenderMateDB[k]=[]});}
-function saveDB(){normalizeDB();tmDeduplicateDocuments();localStorage.setItem(DBKEY,JSON.stringify(window.TenderMateDB));updateStats();tmLocalChangeSeq++;if(typeof queueCloudSync==='function')queueCloudSync();}
+function saveDB(){normalizeDB();tmDeduplicateDocuments();localStorage.setItem(DBKEY,JSON.stringify(window.TenderMateDB));if(typeof tmExtraSave==='function')tmExtraSave();updateStats();tmLocalChangeSeq++;if(typeof queueCloudSync==='function')queueCloudSync();}
 
 /* ===== TenderMate AI / Supabase cloud layer ===== */
 const TM_SUPABASE_URL='https://rlyjnqvoujqwxcdvblzt.supabase.co';
@@ -270,7 +287,7 @@ function tmTenderRow(t){
     financial_year:tenderFinancialYear(t)||t.tenderYear||'',division:tenderDivision(t)||b.officeDivision||'',
     department:b.department||'',office:b.officeDivision||'',buyer:b.buyer||'',buyer_address:b.buyerAddress||'',
     tender_date:b.tenderDate||null,closing_date:b.bidClosingDate||null,opening_date:b.bidOpeningDate||null,
-    bid_validity_days:parseInt(b.bidValidity,10)||null,status:b.status||'Participated',
+    bid_validity_days:parseInt(b.bidValidity,10)||null,status:'Open',
     total_quantity:numericNumber(q.total||g.totalQuantity||a.requiredQuantity)||null,unit:q.unit||'Plants',
     clone_variety:q.clone||b.clone||'',species:q.species||b.species||'',
     estimated_amount:numericMoney(a.estimatedTenderValue||g.estimatedBidValue||g.estimatedValue)||null,
@@ -282,9 +299,7 @@ function tmTenderRow(t){
     notes:JSON.stringify({sourceDocuments:t.sourceDocuments||{},importantRequirements:t.importantRequirements||[],
       importantDates:t.importantDates||{},requiredDocuments:t.requiredDocuments||[],
       requiredDocumentsDetailed:t.requiredDocumentsDetailed||[],conflicts:t.conflicts||[],
-      workflowStage:t.workflowStage||'GeM Published',emdStatus:t.emdStatus||'Not Paid',
-      sdStatus:t.sdStatus||'Not Paid',apsStatus:t.apsStatus||'Not Applicable',
-      billStatus:t.billStatus||'Not Submitted',originalFiles:t.originalFiles||{},
+      originalFiles:t.originalFiles||{},
       analysis:t.analysis||{},userNotes:t.notes||'',localId:t.id||'',createdDate:t.createdDate||'',lastUpdated:t.lastUpdated||''})
   };
 }
@@ -343,11 +358,11 @@ function tmWORow(w,tenderMap){
     order_value:numericMoney(w.orderValue)||null,delivery_period:w.delivery||'',contract_period:w.contract||'',
     supply_completion_period:w.period||'',clone_species:w.clone||'',item_description:w.description||'',
     notes:JSON.stringify({localId:w.id||'',notes:w.notes||'',fileId:w.fileId||'',fileName:w.fileName||'',
-      verificationStatus:w.verificationStatus||'Needs verification',verifiedDate:w.verifiedDate||'',division:w.division||w.officeDivision||''})};
+      verificationStatus:w.verificationStatus||'Needs verification',verifiedDate:w.verifiedDate||'',division:w.division||w.officeDivision||'',sellerGstin:w.sellerGstin||'',sellerName:w.sellerName||''})};
 }
 function tmWOLocal(r){
   let m={};try{m=JSON.parse(r.notes||'{}')}catch(e){}
-  return {id:r.id,number:r.work_order_no||'',tenderId:r.tender_id||'',tenderGemId:r.gem_bid_ra_no||'',division:m.division||'',
+  return {id:r.id,number:r.work_order_no||'',tenderId:r.tender_id||'',tenderGemId:r.gem_bid_ra_no||'',division:m.division||'',sellerGstin:m.sellerGstin||'',sellerName:m.sellerName||'',
     officeDivision:m.division||'',buyer:r.buyer||'',buyerDesignation:r.buyer_designation||'',address:r.buyer_address||'',
     customerType:r.customer_type||'',date:r.order_date||'',financialYear:r.financial_year||'',quantity:r.quantity??'',
     rate:r.rate??'',orderValue:r.order_value??'',delivery:r.delivery_period||'',contract:r.contract_period||'',
@@ -371,11 +386,6 @@ function tmLetterLocal(r){let m={};try{m=JSON.parse(r.notes||'{}')}catch(e){}ret
   tenderId:r.tender_id||'',workOrderId:r.work_order_id||'',gemId:m.gemId||'',to:r.recipient||'',subject:r.subject||'',
   reference:m.reference||'',content:r.body||''}}
 
-async function tmCloudFetch(){
-  const qs=await Promise.all(['tenders','documents','work_orders','financial_security','bills','letters'].map(k=>tmSupabase.from(k).select('*')));
-  for(const q of qs)if(q.error)throw q.error;
-  return {tenders:qs[0].data||[],documents:qs[1].data||[],workOrders:qs[2].data||[],financial:qs[3].data||[],bills:qs[4].data||[],letters:qs[5].data||[]};
-}
 function tmRowTime(x){
   const v=x?.updatedDate||x?.lastUpdated||x?.updated_at||x?.createdDate||x?.created_at||'';
   const t=Date.parse(v); return Number.isFinite(t)?t:0;
@@ -409,232 +419,265 @@ function tmRepairLegacyDuplicates(){
   }
   return removed.length;
 }
-async function tmCloudLoad(){
-  // IMPORTANT: Keep existing local records when cloud already contains tenders.
-  // This prevents a first cloud login from replacing locally stored Work Orders.
-  const localSnapshot=JSON.parse(JSON.stringify(window.TenderMateDB||{}));
-  const c=await tmCloudFetch();
-  if(!Object.values(c).some(a=>a.length))return false;
-  const loc=await tmSupabase.from('tender_locations').select('*');if(loc.error)throw loc.error;
-  const lm={};for(const x of loc.data||[])(lm[x.tender_id]??=[]).push({location:x.location_name,distance:x.distance_km?x.distance_km+' KM':'',quantity:x.quantity??'',clone:'',species:''});
-
-  const cloudTenders=c.tenders.map(x=>tmTenderLocal(x,lm[x.id]||[]));
-  const cloudDocs=c.documents.map(tmDocLocal);
-  const cloudWos=c.workOrders.map(tmWOLocal);
-  const cloudBills=c.bills.map(tmBillLocal);
-  const cloudLetters=c.letters.map(tmLetterLocal);
-
-  // Local records take precedence when the same business key exists.
-  // This is especially important for Work Orders: users can select the
-  // awarded Tender/GeM ID, save all Work Orders locally, then sync them.
-  window.TenderMateDB.tenders=tmMergeByKey(localSnapshot.tenders||[],cloudTenders,x=>tmGem(x.tenderNumber||x.gemId||x.basicInformation?.tenderNumber||''));
-  window.TenderMateDB.documents=tmMergeByKey(localSnapshot.documents||[],cloudDocs,tmDocumentKey);
-   if(cloudDocs.length>window.TenderMateDB.documents.length)tmCloudNeedsRepair=true;
-  window.TenderMateDB.workOrders=tmMergeByKey(localSnapshot.workOrders||[],cloudWos,x=>String(x.number||x.id||''));
-  window.TenderMateDB.bills=tmMergeByKey(localSnapshot.bills||[],cloudBills,x=>String(x.number||x.id||''));
-  window.TenderMateDB.letters=tmMergeByKey(localSnapshot.letters||[],cloudLetters,x=>String(x.id||x.reference||''));
-  // Repair legacy duplicate document copies using a stable business key.
-  tmDeduplicateDocuments();
-  window.TenderMateDB.deliveryChallans=localSnapshot.deliveryChallans||[];
-  window.TenderMateDB.rates=localSnapshot.rates||[];
-
-  for(const f of c.financial){
-    const t=window.TenderMateDB.tenders.find(x=>tmGem(tenderNumberOrGem(x))===tmGem((c.tenders.find(ct=>String(ct.id)===String(f.tender_id))||{}).tender_id||''));
-    if(t){
-      // Preserve explicit local status; otherwise use cloud status.
-      t.emdStatus=t.emdStatus||f.emd_status;
-      t.sdStatus=t.sdStatus||f.sd_status;
-      t.apsStatus=t.apsStatus||f.aps_status;
-    }
+/* ===== TenderMate AI: nursery-aware cloud layer (update 1) =====
+   Cloud is the master copy. The device only sends records that were added, changed or deleted
+   on this device, and only what the signed-in person's role allows.
+   It never deletes cloud records just because they are missing from this device. */
+const TM={user:null,nurseries:[],nid:null,role:null,nt:[],ntBy:{},pays:[],snap:{},dirty:false,digest:'',poll:null};
+const TM_ADD=['owner','manager','staff'],TM_EDIT=['owner','manager'];
+const tmCanAdd=()=>TM_ADD.includes(TM.role),tmCanEdit=()=>TM_EDIT.includes(TM.role);
+function tmNursery(){return TM.nurseries.find(n=>n.id===TM.nid)||null}
+function tmLocRows(t){return (t.quantity?.locations||[]).map(l=>({location_name:l.location||l.name||l.area||'Location',distance_km:numericNumber(l.distance||l.distanceKm)||null,quantity:numericNumber(l.quantity||l.qty)||null,extra_quantity:numericNumber(l.extraQuantity)||null,quantity_basis:l.basis||'',notes:''}))}
+async function tmPushLocs(t,cid,replace){
+  if(replace){const z=await tmSupabase.from('tender_locations').delete().eq('tender_id',cid);if(z.error)throw z.error}
+  const rows=tmLocRows(t).map(r=>({...r,tender_id:cid,owner_id:window.tmAuthUser.id}));
+  if(rows.length){const z=await tmSupabase.from('tender_locations').insert(rows);if(z.error)throw z.error}
+}
+const TM_COLLS=[
+ {key:'tenders',table:'tenders',pool:true,row:t=>tmTenderRow(t),extra:t=>JSON.stringify(tmLocRows(t))},
+ {key:'documents',table:'documents',row:d=>{const r=tmDocRow(d);delete r.id;return r}},
+ {key:'workOrders',table:'work_orders',row:(w,x)=>tmWORow(w,x.tmap)},
+ {key:'bills',table:'bills',row:b=>tmBillRow(b)},
+ {key:'letters',table:'letters',row:(l,x)=>tmLetterRow(l,x.tmap,x.wom)}
+];
+function tmCtx(){const tmap={},wom={};const db=window.TenderMateDB;
+  for(const t of db.tenders)if(t._cid)tmap[tmGem(t.tenderNumber)]=t._cid;
+  for(const w of db.workOrders)if(w._cid)wom[String(w.number||'').trim().toLowerCase()]=w._cid;
+  return {tmap,wom}}
+function tmHash(c,it,x){return JSON.stringify(c.row(it,x))+(c.extra?c.extra(it):'')}
+function tmSnapRebuild(){
+  const db=window.TenderMateDB,x=tmCtx();TM.snap={};
+  for(const c of TM_COLLS){const m=new Map();for(const it of db[c.key]||[])m.set(String(it.id),{cid:it._cid||null,h:tmHash(c,it,x)});TM.snap[c.key]=m}
+}
+const TM_EMD_STATE=rows=>rows.some(r=>r.status==='refunded')?'Returned':rows.some(r=>r.status==='refund_requested')?'Release Letter Required':rows.length?'Paid':null;
+function tmOverlay(){
+  const db=window.TenderMateDB;TM.ntBy={};for(const r of TM.nt)TM.ntBy[r.tender_id]=r;
+  for(const t of db.tenders){
+    const r=TM.ntBy[t._cid]||null;t.nt=r;
+    const mine=k=>TM.pays.filter(p=>p.tender_id===t._cid&&p.kind===k);
+    t.basicInformation=t.basicInformation||{};
+    t.basicInformation.status=r?r.status:'Open';
+    t.workflowStage=r?r.stage:'GeM Published';
+    t.emdStatus=TM_EMD_STATE(mine('emd'))||'Not Paid';
+    t.sdStatus=TM_EMD_STATE(mine('sd'))||'Not Paid';
+    t.apsStatus=TM_EMD_STATE(mine('aps'))||'Not Applicable';
+    t.billStatus=t.billStatus||'Not Submitted';
   }
-  localStorage.setItem(DBKEY,JSON.stringify(window.TenderMateDB));
+}
+function tmMine(fn){const db=window.TenderMateDB,all=db.tenders;db.tenders=all.filter(t=>t.nt&&t.nt.decision==='participating');try{return fn()}finally{db.tenders=all}}
+function tmCacheSave(){try{localStorage.setItem(DBKEY,JSON.stringify(window.TenderMateDB))}catch(e){}}
+function tmExtraKey(){return 'tmExtra_'+TM.nid}
+function tmExtraSave(){try{if(TM.nid)localStorage.setItem(tmExtraKey(),JSON.stringify({deliveryChallans:window.TenderMateDB.deliveryChallans,rates:window.TenderMateDB.rates}))}catch(e){}}
+
+async function tmCloudLoad(opts={}){
+  const sb=tmSupabase,uid=window.tmAuthUser?.id;if(!sb||!uid)return false;
+  const mem=await sb.from('nursery_members').select('nursery_id, role, nurseries(*)').eq('user_id',uid);
+  if(mem.error)throw mem.error;
+  const nurseries=(mem.data||[]).filter(r=>r.nurseries).map(r=>({...r.nurseries,id:r.nursery_id,role:r.role}));
+  const db=window.TenderMateDB;
+  if(!nurseries.length){
+    TM.nurseries=[];TM.nid=null;TM.role=null;TM.nt=[];TM.pays=[];TM.ntBy={};TM.digest='';
+    for(const k of ['tenders','documents','workOrders','bills','letters'])db[k]=[];tmSnapRebuild();return true;
+  }
+  let nid=null;try{nid=localStorage.getItem('tmNid')}catch(e){}
+  if(opts.nid)nid=opts.nid;
+  if(!nurseries.some(n=>n.id===nid))nid=nurseries[0].id;
+  const q=await Promise.all([
+    sb.from('tenders').select('*'),sb.from('tender_locations').select('*'),
+    sb.from('nursery_tenders').select('*').eq('nursery_id',nid),sb.from('nursery_payments').select('*').eq('nursery_id',nid),
+    sb.from('work_orders').select('*').eq('nursery_id',nid),sb.from('documents').select('*').eq('nursery_id',nid),
+    sb.from('bills').select('*').eq('nursery_id',nid),sb.from('letters').select('*').eq('nursery_id',nid)]);
+  for(const r of q)if(r.error)throw r.error;
+  const [t,loc,nt,pay,wo,doc,bill,lt]=q.map(r=>r.data||[]);
+  const d=rows=>rows.map(r=>r.id+'~'+(r.updated_at||r.created_at||'')+'~'+(r.status||'')+'~'+(r.stage||'')).join('|');
+  const digest=nid+'#'+[t,nt,pay,wo,doc,bill,lt].map(d).join('#')+'#'+loc.length;
+  const changed=digest!==TM.digest||nid!==TM.nid;
+  TM.nurseries=nurseries;
+  if(!changed)return false;
+  const switched=nid!==TM.nid;TM.nid=nid;TM.role=nurseries.find(n=>n.id===nid).role;TM.digest=digest;
+  try{localStorage.setItem('tmNid',nid)}catch(e){}
+  const lm={};for(const x of loc)(lm[x.tender_id]??=[]).push({location:x.location_name,distance:x.distance_km?x.distance_km+' KM':'',quantity:x.quantity??'',clone:'',species:''});
+  const tag=(o,r)=>{o._cid=r.id;return o};
+  db.tenders=t.map(r=>tag(tmTenderLocal(r,lm[r.id]||[]),r));
+  db.documents=doc.map(r=>tag(tmDocLocal(r),r));
+  db.workOrders=wo.map(r=>tag(tmWOLocal(r),r));
+  db.bills=bill.map(r=>tag(tmBillLocal(r),r));
+  db.letters=lt.map(r=>tag(tmLetterLocal(r),r));
+  TM.nt=nt;TM.pays=pay;
+  tmDeduplicateDocuments();
+  if(switched||!db.deliveryChallans){
+    let ex=null;try{ex=JSON.parse(localStorage.getItem(tmExtraKey())||'null')}catch(e){}
+    if(ex){db.deliveryChallans=ex.deliveryChallans||[];db.rates=ex.rates||[]}
+    else if(nurseries.length>1&&switched&&TM.digest){db.deliveryChallans=[];db.rates=[]}
+  }
+  tmOverlay();tmSnapRebuild();tmCacheSave();
   return true;
 }
+
 async function tmCloudSyncAll(){
-  if(!tmCloudReady||tmCloudBusy)return;tmCloudBusy=true;
+  if(!tmCloudReady||tmCloudBusy||!TM.nid)return;tmCloudBusy=true;
+  const sb=tmSupabase,db=window.TenderMateDB,uid=window.tmAuthUser.id;let blocked=0,failed=0;
   try{
-    tmCloudStatus('☁️ Saving to Supabase…','busy');const db=window.TenderMateDB||{};
-    const tr=await tmSupabase.from('tenders').upsert((db.tenders||[]).map(tmTenderRow),{onConflict:'owner_id,tender_id'}).select('id,tender_id');
-    if(tr.error)throw tr.error;const tmap={};for(const x of tr.data||[])tmap[tmGem(x.tender_id)]=x.id;
-
-    const currentTenders=new Set(Object.values(tmap));
-    const oldLoc=await tmSupabase.from('tender_locations').select('id,tender_id');if(oldLoc.error)throw oldLoc.error;
-    const staleLoc=(oldLoc.data||[]).filter(x=>!currentTenders.has(x.tender_id)).map(x=>x.id);if(staleLoc.length){const z=await tmSupabase.from('tender_locations').delete().in('id',staleLoc);if(z.error)throw z.error}
-    if(currentTenders.size){const z=await tmSupabase.from('tender_locations').delete().in('tender_id',[...currentTenders]);if(z.error)throw z.error}
-    const locRows=[];(db.tenders||[]).forEach(t=>{const tid=tmap[tmGem(t.tenderNumber)];(t.quantity?.locations||[]).forEach(l=>locRows.push({tender_id:tid,location_name:l.location||l.name||l.area||'Location',distance_km:numericNumber(l.distance||l.distanceKm)||null,quantity:numericNumber(l.quantity||l.qty)||null,extra_quantity:numericNumber(l.extraQuantity)||null,quantity_basis:l.basis||'',notes:''}))});
-    if(locRows.length){const z=await tmSupabase.from('tender_locations').insert(locRows);if(z.error)throw z.error}
-
-    // Repair legacy document duplicates once; afterward documents are stable-ID upserted.
+    tmCloudStatus('☁️ Saving to Supabase…','busy');
     tmDeduplicateDocuments();
-    if(tmCloudNeedsRepair){const z=await tmSupabase.from('documents').delete().neq('id','00000000-0000-0000-0000-000000000000');if(z.error)throw z.error}
-    const dr=(db.documents||[]).map(tmDocRow);
-    if(dr.length){const z=await tmSupabase.from('documents').upsert(dr,{onConflict:'id'});if(z.error)throw z.error}
-    const keepDocIds=new Set(dr.map(x=>x.id));
-    const oldDocs=await tmSupabase.from('documents').select('id');if(oldDocs.error)throw oldDocs.error;
-    const staleDocs=(oldDocs.data||[]).filter(x=>!keepDocIds.has(x.id)).map(x=>x.id);
-    if(staleDocs.length){const z=await tmSupabase.from('documents').delete().in('id',staleDocs);if(z.error)throw z.error}
-    for(const table of ['bills','letters']){
-      const z=await tmSupabase.from(table).delete().neq('id','00000000-0000-0000-0000-000000000000');if(z.error)throw z.error;
+    for(const c of TM_COLLS){
+      const snap=TM.snap[c.key]||new Map();TM.snap[c.key]=snap;
+      const seen=new Set();
+      for(const it of [...(db[c.key]||[])]){
+        const id=String(it.id);seen.add(id);
+        const x=tmCtx(),row=c.row(it,x),h=JSON.stringify(row)+(c.extra?c.extra(it):'');
+        const s=snap.get(id);
+        if(s&&s.h===h)continue;
+        try{
+          if(!s){
+            if(c.key==='tenders'){const ex=x.tmap[tmGem(it.tenderNumber)];if(ex){it._cid=ex;snap.set(id,{cid:ex,h});continue}}
+            if(!tmCanAdd()){blocked++;continue}
+            const payload={...row,owner_id:uid};if(!c.pool)payload.nursery_id=TM.nid;
+            if(c.key==='documents')payload.id=tmStableUUID('tendermate-doc|'+TM.nid+'|'+tmDocumentKey(it));
+            const r=await sb.from(c.table).insert(payload).select('id').single();
+            if(r.error)throw r.error;
+            it._cid=r.data.id;
+            if(c.key==='tenders')await tmPushLocs(it,it._cid,false);
+            snap.set(id,{cid:it._cid,h});
+          }else{
+            if(!tmCanEdit()){blocked++;continue}
+            const r=await sb.from(c.table).update(row).eq('id',s.cid||it._cid).select('id');
+            if(r.error)throw r.error;
+            if(!r.data||!r.data.length){blocked++;continue}
+            if(c.key==='tenders')await tmPushLocs(it,s.cid||it._cid,true);
+            snap.set(id,{cid:s.cid||it._cid,h});
+          }
+        }catch(e){failed++;console.error('Save failed:',c.key,e)}
+      }
+      // Removals made on this device. Tenders are never removed automatically (use Delete Tender).
+      if(c.key!=='tenders')for(const [id,s] of [...snap.entries()]){
+        if(seen.has(id)||!s.cid)continue;
+        if(!tmCanEdit()){blocked++;continue}
+        const r=await sb.from(c.table).delete().eq('id',s.cid);
+        if(r.error){failed++;console.error(r.error);continue}
+        snap.delete(id);
+      }
     }
-    const wr=(db.workOrders||[]).map(w=>tmWORow(w,tmap));
-    const oldWo=await tmSupabase.from('work_orders').select('id,work_order_no');if(oldWo.error)throw oldWo.error;
-    const localWoKeys=new Set((db.workOrders||[]).map(w=>String(w.number||'').trim().toLowerCase()));
-    const staleWo=(oldWo.data||[]).filter(x=>!localWoKeys.has(String(x.work_order_no||'').trim().toLowerCase())).map(x=>x.id);
-    if(staleWo.length){const z=await tmSupabase.from('work_orders').delete().in('id',staleWo);if(z.error)throw z.error}
-    if(wr.length){const z=await tmSupabase.from('work_orders').upsert(wr,{onConflict:'owner_id,work_order_no'});if(z.error)throw z.error}
-    const savedWo=await tmSupabase.from('work_orders').select('id,work_order_no');if(savedWo.error)throw savedWo.error;const wom={};for(const x of savedWo.data||[])wom[String(x.work_order_no).trim().toLowerCase()]=x.id;
-
-    const fr=[];(db.tenders||[]).forEach(t=>{const ws=(db.workOrders||[]).filter(w=>tmGem(getWorkOrderGemId(w)||w.tenderGemId||w.tenderId)===tmGem(t.tenderNumber));const w=ws[0];const qty=w?numericNumber(w.quantity):numericNumber(t.quantity?.total||t.gemConditions?.totalQuantity||t.departmentATC?.requiredQuantity);const value=w?(numericMoney(w.orderValue)||(qty*numericMoney(w.rate))):0;const f=calculateTenderFinancials(value,w?t:null,qty);fr.push({tender_id:tmap[tmGem(t.tenderNumber)],work_order_id:w?wom[String(w.number||'').trim().toLowerCase()]||null:null,emd_amount:f.emd||0,emd_status:t.emdStatus||w?.emdStatus||'Not Paid',sd_amount:f.sd||0,sd_status:t.sdStatus||w?.sdStatus||(f.sd?'Not Paid':'Not Applicable'),aps_amount:f.aps||0,aps_status:t.apsStatus||w?.apsStatus||(f.apsApplicable?'Not Paid':'Not Applicable'),calculation_notes:`Estimated ₹${f.estimated}; SD ${f.sdPct}%; APS ${f.apsApplicable?'applicable':'not applicable'}`})});
-    const oldF=await tmSupabase.from('financial_security').select('id,tender_id');if(oldF.error)throw oldF.error;const keepF=new Set(fr.map(x=>x.tender_id));const staleF=(oldF.data||[]).filter(x=>!keepF.has(x.tender_id)).map(x=>x.id);if(staleF.length){const z=await tmSupabase.from('financial_security').delete().in('id',staleF);if(z.error)throw z.error}
-    if(fr.length){const z=await tmSupabase.from('financial_security').upsert(fr,{onConflict:'owner_id,tender_id'});if(z.error)throw z.error}
-    const br=(db.bills||[]).map(tmBillRow);if(br.length){const z=await tmSupabase.from('bills').insert(br);if(z.error)throw z.error}
-    const lr=(db.letters||[]).map(x=>tmLetterRow(x,tmap,wom));if(lr.length){const z=await tmSupabase.from('letters').insert(lr);if(z.error)throw z.error}
-
-    // Remove tenders no longer present locally.
-    const oldT=await tmSupabase.from('tenders').select('id,tender_id');if(oldT.error)throw oldT.error;const keepT=new Set((db.tenders||[]).map(t=>tmGem(t.tenderNumber)));const staleT=(oldT.data||[]).filter(x=>!keepT.has(tmGem(x.tender_id))).map(x=>x.id);if(staleT.length){const z=await tmSupabase.from('tenders').delete().in('id',staleT);if(z.error)throw z.error}
-    tmCloudStatus('☁️ Saved to Supabase');
-  }catch(e){console.error(e);tmCloudStatus('☁️ Cloud sync failed — local data kept','error')}
+    await tmSyncNT();
+    await tmEnsureWon();
+    tmOverlay();
+    if(blocked){
+      tmCloudStatus('☁️ Some changes were not saved: your role can add but not edit or delete','error');
+      TM.digest='';await tmCloudLoad();tmRenderAll();
+    }else if(failed)tmCloudStatus('☁️ Some changes could not be saved. They stay on this device and will retry.','error');
+    else{tmCloudStatus('☁️ Saved to Supabase');TM.dirty=false}
+  }catch(e){console.error(e);tmCloudStatus('☁️ Cloud sync failed. Data kept on this device.','error')}
   finally{tmCloudBusy=false;if(tmCloudResyncPending){tmCloudResyncPending=false;queueCloudSync()}}
 }
+// bid status and stage edited in the old tender form are saved to this nursery's participation record
+async function tmSyncNT(){
+  if(!tmCanEdit())return;
+  for(const t of window.TenderMateDB.tenders){
+    const r=t.nt;if(!r||r.decision!=='participating')continue;
+    const want={status:t.basicInformation?.status||'Open',stage:t.workflowStage||'Bid Preparation'};
+    if(want.status===r.status&&want.stage===r.stage)continue;
+    const z=await tmSupabase.from('nursery_tenders').update({...want,updated_at:new Date().toISOString()}).eq('id',r.id).select('*').single();
+    if(!z.error){Object.assign(r,z.data)}
+  }
+}
+// a tender with a work order for this nursery is Won for this nursery
+async function tmEnsureWon(){
+  const db=window.TenderMateDB,later=['Work Order Received','SD & APS Paid','Supply in Progress','Supply Completed','Bills Submitted','Bills Cleared','SD & APS Release Pending','Tender Closed'];
+  const x=tmCtx();
+  for(const w of db.workOrders){
+    const gem=tmGem(getWorkOrderGemId(w)||w.tenderGemId||w.tenderId||'');const tid=x.tmap[gem];if(!tid)continue;
+    const r=TM.ntBy[tid];
+    try{
+      if(!r){if(!tmCanAdd())continue;
+        const z=await tmSupabase.from('nursery_tenders').insert({nursery_id:TM.nid,tender_id:tid,decision:'participating',status:'Won',stage:'Work Order Received'}).select('*').single();
+        if(!z.error){TM.nt.push(z.data);TM.ntBy[tid]=z.data}}
+      else if((r.status!=='Won'||r.decision!=='participating')&&tmCanEdit()){
+        const z=await tmSupabase.from('nursery_tenders').update({decision:'participating',status:'Won',stage:later.includes(r.stage)?r.stage:'Work Order Received',updated_at:new Date().toISOString()}).eq('id',r.id).select('*').single();
+        if(!z.error)Object.assign(r,z.data)}
+    }catch(e){console.warn(e)}
+  }
+}
 function queueCloudSync(){
-  if(!tmCloudReady)return;
-  if(tmCloudBusy){tmCloudResyncPending=true;return;}
-  clearTimeout(tmCloudTimer);
-  tmCloudTimer=setTimeout(()=>tmCloudSyncAll(),500);
+  if(!tmCloudReady)return;TM.dirty=true;
+  if(tmCloudBusy){tmCloudResyncPending=true;return}
+  clearTimeout(tmCloudTimer);tmCloudTimer=setTimeout(()=>tmCloudSyncAll(),500);
+}
+function tmRenderAll(){
+  try{updateStats();renderDashboard();renderTenders();renderDocuments();renderWorkOrders();tmRenderBar();
+    const a=document.querySelector('.page.active');
+    if(a&&a.id==='bids')tmRenderBids();if(a&&a.id==='nursery')tmRenderNursery();if(a&&a.id==='team')tmRenderTeam();
+    if(a&&a.id==='bills')renderBills();if(a&&a.id==='letters')renderLetters();
+  }catch(e){console.warn(e)}
 }
 async function tmAutoCloudRefresh(){
-  if(!tmCloudReady||tmCloudBusy)return;
-  try{
-    const changed=await tmCloudLoad();
-    if(changed){updateStats();renderDashboard();renderTenders();renderDocuments();renderWorkOrders();}
-  }catch(e){console.warn('Automatic cloud refresh failed:',e)}
+  if(!tmCloudReady||tmCloudBusy||TM.dirty)return;
+  try{if(await tmCloudLoad())tmRenderAll()}catch(e){console.warn('Refresh failed:',e)}
 }
 function tmStartAutomaticCloudSync(){
-  if(!tmCloudReady)return;
-  if(tmCloudPollTimer)clearInterval(tmCloudPollTimer);
-  // Fallback polling keeps two devices synchronized even when Realtime publication is not enabled.
-  tmCloudPollTimer=setInterval(()=>tmAutoCloudRefresh(),10000);
-  if(tmRealtimeChannel)try{tmSupabase.removeChannel(tmRealtimeChannel)}catch(e){}
-  try{
-    tmRealtimeChannel=tmSupabase.channel('tendermate-data-'+(window.tmAuthUser?.id||'user'))
-      .on('postgres_changes',{event:'*',schema:'public',table:'tenders'},()=>tmAutoCloudRefresh())
-      .on('postgres_changes',{event:'*',schema:'public',table:'documents'},()=>tmAutoCloudRefresh())
-      .on('postgres_changes',{event:'*',schema:'public',table:'work_orders'},()=>tmAutoCloudRefresh())
-      .on('postgres_changes',{event:'*',schema:'public',table:'financial_security'},()=>tmAutoCloudRefresh())
-      .on('postgres_changes',{event:'*',schema:'public',table:'bills'},()=>tmAutoCloudRefresh())
-      .on('postgres_changes',{event:'*',schema:'public',table:'letters'},()=>tmAutoCloudRefresh())
-      .subscribe();
-  }catch(e){console.warn('Realtime setup unavailable; polling remains active.',e)}
+  if(TM.poll)clearInterval(TM.poll);TM.poll=setInterval(tmAutoCloudRefresh,30000);
+  document.removeEventListener('visibilitychange',tmVis);document.addEventListener('visibilitychange',tmVis);
+}
+function tmVis(){if(!document.hidden)tmAutoCloudRefresh()}
+function tmLock(on){document.body.classList.toggle('tm-locked',!!on)}
+async function tmAfterSignIn(user){
+  window.tmAuthUser=user;tmCloudReady=true;TM.digest='';
+  await tmCloudLoad();tmLock(false);tmStartAutomaticCloudSync();tmCloudStatus('☁️ Cloud connected');
+  tmRenderAll();renderAccountPage();
+  if(!TM.nurseries.length)openPage('nursery');else home();
 }
 async function initTenderMateCloud(){
   try{
     if(!window.supabase?.createClient)throw new Error('Supabase client library did not load');
     tmSupabase=window.supabase.createClient(TM_SUPABASE_URL,TM_SUPABASE_PUBLISHABLE_KEY);
-    const sessionResult=await tmSupabase.auth.getSession();
-    if(sessionResult.error)throw sessionResult.error;
-    let s=sessionResult.data?.session;
-    // Do not create a new anonymous account on a new device. A permanent
-    // TenderMate account is required for the same cloud data on every device.
-    if(!s){
-      tmCloudReady=false;
-      tmCloudStatus('☁️ Sign in to TenderMate','busy');
-      renderAccountPage();
-      return;
-    }
-    tmCloudReady=true;
-    window.tmAuthUser=s.user;
-    const hadLocal=tmLocalHasData();
-    const has=await tmCloudLoad();
-    if((!has&&hadLocal)||tmCloudNeedsRepair||hadLocal)await tmCloudSyncAll();
-    tmCloudNeedsRepair=false;
-    tmCloudStatus('☁️ Cloud connected');tmStartAutomaticCloudSync();
-    updateStats();renderDashboard();renderTenders();renderDocuments();renderWorkOrders();
-    renderAccountPage();
-  }catch(e){console.error('TenderMate cloud init failed',e);tmCloudStatus('☁️ Cloud unavailable — local mode','error')}
+    const r=await tmSupabase.auth.getSession();if(r.error)throw r.error;
+    const s=r.data?.session;
+    if(!s||s.user?.is_anonymous){tmCloudReady=false;tmLock(true);openPage('account');tmCloudStatus('☁️ Sign in to TenderMate','busy');return}
+    await tmAfterSignIn(s.user);
+  }catch(e){console.error('TenderMate cloud init failed',e);tmCloudStatus('☁️ Cloud unavailable','error');tmLock(true);openPage('account')}
 }
-
 async function tmAuthSignIn(){
-  if(!tmSupabase){alert('Cloud is still connecting. Please wait a moment.');return;}
+  if(!tmSupabase){alert('Cloud is still connecting. Please wait a moment.');return}
   const email=val('authEmail'),password=document.getElementById('authPassword')?.value||'';
   const out=document.getElementById('authResult');
   if(!email||!password){if(out)out.innerHTML='<div class="result error">Enter email and password.</div>';return}
   try{
     if(out)out.innerHTML='<div class="result">Signing in...</div>';
-    const r=await tmSupabase.auth.signInWithPassword({email,password});
-    if(r.error)throw r.error;
-    window.tmAuthUser=r.data.user;tmCloudReady=true;
-    const hadLocal=tmLocalHasData();
-    const has=await tmCloudLoad();
-    if((!has&&hadLocal)||tmCloudNeedsRepair||hadLocal)await tmCloudSyncAll();
-    tmCloudNeedsRepair=false;
-    tmCloudStatus('☁️ Cloud connected');tmStartAutomaticCloudSync();updateStats();renderDashboard();renderTenders();renderDocuments();renderWorkOrders();renderAccountPage();
-    if(out)out.innerHTML='<div class="result success">Signed in successfully. Your TenderMate data is now available on this device.</div>';
-    home();
+    const r=await tmSupabase.auth.signInWithPassword({email,password});if(r.error)throw r.error;
+    await tmAfterSignIn(r.data.user);
+    if(out)out.innerHTML='<div class="result success">Signed in.</div>';
   }catch(e){console.error(e);if(out)out.innerHTML='<div class="result error">Sign in failed: '+esc(e.message||e)+'</div>'}
 }
-
-async function tmAuthCreateOrUpgrade(){
-  if(!tmSupabase){alert('Cloud is still connecting. Please wait a moment.');return}
-  const email=val('authEmail'),password=document.getElementById('authPassword')?.value||'',password2=document.getElementById('authPassword2')?.value||'';
-  const out=document.getElementById('authResult');
-  if(!email||!password){if(out)out.innerHTML='<div class="result error">Enter email and password.</div>';return}
-  if(password.length<6){if(out)out.innerHTML='<div class="result error">Password must be at least 6 characters.</div>';return}
-  if(password!==password2){if(out)out.innerHTML='<div class="result error">Passwords do not match.</div>';return}
-  try{
-    if(out)out.innerHTML='<div class="result">Creating / upgrading your TenderMate account...</div>';
-    const session=(await tmSupabase.auth.getSession()).data?.session;
-    if(session?.user?.is_anonymous){
-      // Upgrade the existing anonymous user in-place. This preserves the same
-      // auth.uid(), so all rows already owned by this user remain accessible.
-      const r=await tmSupabase.auth.updateUser({email,password});
-      if(r.error)throw r.error;
-      window.tmAuthUser=r.data.user||session.user;tmCloudReady=true;
-      const hadLocal=tmLocalHasData();
-      await tmCloudLoad();
-      if(hadLocal||tmCloudNeedsRepair)await tmCloudSyncAll();
-      tmCloudNeedsRepair=false;
-      tmCloudStatus('☁️ Permanent account connected');tmStartAutomaticCloudSync();updateStats();renderDashboard();renderAccountPage();
-      if(out)out.innerHTML='<div class="result success">Account created and your existing TenderMate cloud data is preserved. Use this email/password on your mobile.</div>';
-      return;
-    }
-    const r=await tmSupabase.auth.signUp({email,password});
-    if(r.error)throw r.error;
-    if(r.data?.session){
-      window.tmAuthUser=r.data.user;tmCloudReady=true;await tmCloudLoad();tmStartAutomaticCloudSync();
-      if(out)out.innerHTML='<div class="result success">Account created and signed in.</div>';
-      renderAccountPage();home();
-    }else{
-      if(out)out.innerHTML='<div class="result success">Account created. Check your email to confirm it, then sign in here. Your existing cloud data will not be moved automatically from a different anonymous user.</div>';
-    }
-  }catch(e){console.error(e);if(out)out.innerHTML='<div class="result error">Account setup failed: '+esc(e.message||e)+'</div>'}
-}
-
+function tmAuthCreateOrUpgrade(){const out=document.getElementById('authResult');if(out)out.innerHTML='<div class="result warning">New logins are created by the owner in Supabase (Authentication, Users).</div>'}
 async function tmAuthSignOut(){
   if(!tmSupabase)return;
+  if(TM.dirty&&tmCloudReady)await tmCloudSyncAll();
   await tmSupabase.auth.signOut();
-  if(tmCloudPollTimer)clearInterval(tmCloudPollTimer);tmCloudPollTimer=null;
-  if(tmRealtimeChannel)try{await tmSupabase.removeChannel(tmRealtimeChannel)}catch(e){}tmRealtimeChannel=null;
-  tmCloudReady=false;window.tmAuthUser=null;tmCloudStatus('☁️ Signed out','busy');updateStats();renderAccountPage();openPage('account');
+  if(TM.poll)clearInterval(TM.poll);TM.poll=null;
+  tmCloudReady=false;window.tmAuthUser=null;
+  const db=window.TenderMateDB;for(const k of ['tenders','documents','workOrders','bills','letters','deliveryChallans','rates'])db[k]=[];
+  try{localStorage.removeItem(DBKEY)}catch(e){}
+  TM.nurseries=[];TM.nid=null;TM.role=null;TM.nt=[];TM.pays=[];TM.digest='';
+  tmLock(true);tmCloudStatus('☁️ Signed out','busy');renderAccountPage();openPage('account');
 }
 async function tmManualCloudSync(){
   const out=document.getElementById('authResult');
   if(!tmCloudReady){if(out)out.innerHTML='<div class="result error">Cloud is not connected on this device.</div>';return}
-  try{if(out)out.innerHTML='<div class="result">Uploading this device data to Supabase…</div>';await tmCloudSyncAll();await tmCloudLoad();updateStats();renderDashboard();renderTenders();renderDocuments();renderWorkOrders();if(out)out.innerHTML='<div class="result success">Cloud sync completed. Refresh the other device to load the same data.</div>';}catch(e){if(out)out.innerHTML='<div class="result error">Cloud sync failed: '+esc(e.message||e)+'</div>';}}
+  try{await tmCloudSyncAll();TM.digest='';await tmCloudLoad();tmRenderAll();if(out)out.innerHTML='<div class="result success">Saved and refreshed.</div>'}
+  catch(e){if(out)out.innerHTML='<div class="result error">Cloud sync failed: '+esc(e.message||e)+'</div>'}
+}
 async function tmManualCloudRefresh(){
   const out=document.getElementById('authResult');
   if(!tmCloudReady){if(out)out.innerHTML='<div class="result error">Cloud is not connected on this device.</div>';return}
-  try{if(out)out.innerHTML='<div class="result">Loading latest cloud data…</div>';await tmCloudLoad();updateStats();renderDashboard();renderTenders();renderDocuments();renderWorkOrders();if(out)out.innerHTML='<div class="result success">Latest cloud data loaded on this device.</div>';}catch(e){if(out)out.innerHTML='<div class="result error">Cloud refresh failed: '+esc(e.message||e)+'</div>';}}
-
+  try{TM.digest='';await tmCloudLoad();tmRenderAll();if(out)out.innerHTML='<div class="result success">Latest cloud data loaded.</div>'}
+  catch(e){if(out)out.innerHTML='<div class="result error">Cloud refresh failed: '+esc(e.message||e)+'</div>'}
+}
 function renderAccountPage(){
-  const u=window.tmAuthUser;
-  const cur=document.getElementById('accountCurrent');
-  const label=document.getElementById('tmAccountLabel');
+  const u=window.tmAuthUser,cur=document.getElementById('accountCurrent'),label=document.getElementById('tmAccountLabel');
   if(u){
-    const anon=u.is_anonymous?'Anonymous session':'Permanent account';
-    if(cur)cur.innerHTML='<b>'+esc(anon)+'</b><br><span class="small">'+esc(u.email||'No email attached')+'</span><br><span class="small">User ID: <code>'+esc(u.id||'')+'</code></span><div class="actions" style="margin-top:10px"><button onclick="tmManualCloudSync()">☁️ Sync This Device Now</button><button class="light" onclick="tmManualCloudRefresh()">↻ Refresh From Cloud</button></div>';
-    if(label)label.textContent=u.email||anon;
+    if(cur)cur.innerHTML='<b>Signed in</b><br><span class="small">'+esc(u.email||'')+'</span><div class="actions" style="margin-top:10px"><button onclick="tmManualCloudSync()">☁️ Save now</button><button class="light" onclick="tmManualCloudRefresh()">↻ Refresh from cloud</button></div>';
+    if(label)label.textContent=u.email||'';
   }else{
-    if(cur)cur.innerHTML='<b>Not signed in</b><br><span class="small">Sign in to access your cloud data on this device.</span>';
+    if(cur)cur.innerHTML='<b>Not signed in</b><br><span class="small">Sign in to see your nurseries and tenders.</span>';
     if(label)label.textContent='Not signed in';
   }
 }
@@ -644,7 +687,7 @@ function val(id){const e=document.getElementById(id);return e?e.value.trim():''}
 function setVal(id,v){const e=document.getElementById(id);if(e)e.value=v??''}
 function splitLines(v){return String(v||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
 function today(){return new Date().toISOString().slice(0,10)}
-function openPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const p=document.getElementById(id);if(p)p.classList.add('active');if(id==='home')renderDashboard();if(id==='tenders')renderTenders();if(id==='documents')renderDocuments();if(id==='shortfall'){populateShortfallTenders();checkShortfall()}if(id==='workorders'){populateWorkOrderYears();renderWorkOrders();bindWorkOrderActions();}if(id==='rates')renderRates();if(id==='letters'){populateLetterSources();if(!val('letterDate'))setVal('letterDate',today());renderLetters();}if(id==='dc')renderDC();if(id==='bills')renderBills();if(id==='settings')renderSettings();if(id==='account')renderAccountPage();updateStats();window.scrollTo({top:0,behavior:'smooth'})}
+function openPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const p=document.getElementById(id);if(p)p.classList.add('active');if(id==='home')renderDashboard();if(id==='tenders')renderTenders();if(id==='documents')renderDocuments();if(id==='shortfall'){populateShortfallTenders();checkShortfall()}if(id==='workorders'){populateWorkOrderYears();renderWorkOrders();bindWorkOrderActions();}if(id==='rates')renderRates();if(id==='letters'){populateLetterSources();if(!val('letterDate'))setVal('letterDate',today());renderLetters();}if(id==='dc')renderDC();if(id==='bills')renderBills();if(id==='settings')renderSettings();if(id==='account')renderAccountPage();if(id==='bids')tmRenderBids();if(id==='nursery')tmRenderNursery();if(id==='team')tmRenderTeam();updateStats();window.scrollTo({top:0,behavior:'smooth'})}
 function home(){openPage('home')}
 function updateStats(){normalizeDB();['Tenders','Documents','WorkOrders','Bills'].forEach((x,i)=>{const id=['statTenders','statDocuments','statWorkOrders','statBills'][i];const k=['tenders','documents','workOrders','bills'][i];const e=document.getElementById(id);if(e)e.textContent=window.TenderMateDB[k].length});const cs=document.getElementById('tmSettingsCloudStatus');if(cs)cs.textContent=tmCloudReady?'Connected to Supabase':'Connecting / local cache';if(document.getElementById('home')?.classList.contains('active'))renderDashboard();}
 function showTenderTab(name,btn){document.querySelectorAll('#tenders .tab-content').forEach(x=>x.classList.remove('active'));const e=document.getElementById('tab-'+name);if(e)e.classList.add('active');document.querySelectorAll('#tenders .tab').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');if(name==='final')renderFinalConditions();if(name==='docs')renderRequiredDocs();if(name==='locations')renderLocations()}
@@ -1459,9 +1502,9 @@ function extractWorkOrderData(text,fileName){
  return x;
 }
 function fillWorkOrderFields(x){setVal('woNumber',x.number||'');setVal('woTenderId',x.tenderGemId||getWorkOrderGemId(x)||x.tenderId||x.gemId||x.bidRaNo||'');setVal('woDivision',x.division||x.officeDivision||'');setVal('woBuyer',x.buyer||'');setVal('woDate',toDateInput(x.date||''));setVal('woFY',x.financialYear||'');setVal('woQty',x.quantity||'');setVal('woRate',x.rate||'');setVal('woValue',x.orderValue||'');setVal('woDelivery',x.delivery||'');setVal('woContract',x.contract||'');setVal('woPeriod',x.period||'');setVal('woClone',x.clone||'');setVal('woCustomerType',x.customerType||'');setVal('woAddress',x.address||'');setVal('woDescription',x.description||'');setVal('woNotes',x.notes||'')}
-async function analyzeWorkOrder(){const f=document.getElementById('woUploadFile')?.files?.[0];if(!f){alert('Choose a work order first.');return}const out=document.getElementById('woAnalysisResult');if(out)out.innerHTML='<div class="result">Reading work order...</div>';try{let text='',pages=0,method='Text extraction';if(f.type==='application/pdf'){const x=await readPDFHybrid(f,out);text=x.text;pages=x.pages;method=x.method}else if(/^image\//.test(f.type)){text=await ocrImageFile(f,out);pages=1;method='OCR'}else{throw new Error('Unsupported work order type. Please upload PDF, JPG or PNG.')}tmPendingWorkOrder={file:f,text,pages,extracted:extractWorkOrderData(text,f.name),ocrMethod:method};fillWorkOrderFields(tmPendingWorkOrder.extracted);if(out)out.innerHTML='<div class="result success"><b>Work order analyzed.</b> '+pages+' page(s) · '+esc(method)+'. Review the extracted fields before saving. '+(text.trim().length<80?'<span class="badge badge-orange">Very little text extracted — verify manually.</span>':'')+'</div>'}catch(e){console.error(e);if(out)out.innerHTML='<div class="result error"><b>Work order analysis failed.</b> '+esc(e.message||e)+'</div>'}}
-async function saveWorkOrder(){const n=val('woNumber');if(!n){alert('Enter work order number.');return}const selectedTenderId=val('woSelectTender')||findTenderByGemId(val('woTenderId'))?.id||'';if(!selectedTenderId){alert('Select the awarded Tender / GeM ID before saving this Work Order.');return}const existingId=tmEditingWorkOrderId;const existing=existingId?window.TenderMateDB.workOrders.find(x=>String(x.id)===String(existingId)):null;const file=tmPendingWorkOrder.file;let fileId=existing?.fileId||'';try{if(file){fileId=fileId||'WOFILE-'+Date.now()+'-'+Math.random().toString(36).slice(2);await tmDocSaveFile(fileId,file)}}catch(e){alert('Work order data can be saved, but the original file could not be stored: '+e.message);return}
- const selectedTender=window.TenderMateDB.tenders.find(t=>String(t.id)===String(selectedTenderId));const selectedGem=selectedTender?tenderNumberOrGem(selectedTender):val('woTenderId');const selectedDivision=val('woDivision')||workOrderTenderDivision(selectedTender)||'';const record={...(existing||{}),id:existing?.id||'WO-'+Date.now(),number:n,tenderId:selectedTenderId,tenderGemId:selectedGem,division:selectedDivision,officeDivision:selectedDivision,buyer:val('woBuyer'),date:val('woDate'),financialYear:val('woFY'),quantity:val('woQty'),rate:val('woRate'),orderValue:val('woValue'),delivery:val('woDelivery'),contract:val('woContract'),period:val('woPeriod'),clone:val('woClone'),customerType:val('woCustomerType'),address:val('woAddress'),description:val('woDescription'),notes:val('woNotes'),fileId,fileName:file?.name||existing?.fileName||'',verificationStatus:'Needs verification',updatedDate:new Date().toISOString()};if(!existing)record.createdDate=new Date().toISOString();if(existing){const idx=window.TenderMateDB.workOrders.findIndex(x=>String(x.id)===String(existingId));window.TenderMateDB.workOrders[idx]=record}else window.TenderMateDB.workOrders.push(record);saveDB();tmEditingWorkOrderId=null;tmPendingWorkOrder={file:null,text:'',pages:0,extracted:{}};const b=document.getElementById('saveWorkOrderBtn');if(b)b.textContent='💾 Save Work Order & Original File';document.getElementById('woResult').innerHTML='<div class="result success"><b>'+ (existing?'Work order updated.':'Work order saved.')+'</b> Structured details and the original file are stored locally. Status: Needs verification.</div>';renderWorkOrders()}
+async function analyzeWorkOrder(){const f=document.getElementById('woUploadFile')?.files?.[0];if(!f){alert('Choose a work order first.');return}const out=document.getElementById('woAnalysisResult');if(out)out.innerHTML='<div class="result">Reading work order...</div>';try{let text='',pages=0,method='Text extraction';if(f.type==='application/pdf'){const x=await readPDFHybrid(f,out);text=x.text;pages=x.pages;method=x.method}else if(/^image\//.test(f.type)){text=await ocrImageFile(f,out);pages=1;method='OCR'}else{throw new Error('Unsupported work order type. Please upload PDF, JPG or PNG.')}tmPendingWorkOrder={file:f,text,pages,extracted:extractWorkOrderData(text,f.name),ocrMethod:method};fillWorkOrderFields(tmPendingWorkOrder.extracted);tmWoSeller(text);if(out)out.innerHTML='<div class="result success"><b>Work order analyzed.</b> '+pages+' page(s) · '+esc(method)+'. Review the extracted fields before saving.'+tmWoSellerNote()+' '+(text.trim().length<80?'<span class="badge badge-orange">Very little text extracted — verify manually.</span>':'')+'</div>'}catch(e){console.error(e);if(out)out.innerHTML='<div class="result error"><b>Work order analysis failed.</b> '+esc(e.message||e)+'</div>'}}
+async function saveWorkOrder(){const n=val('woNumber');if(!n){alert('Enter work order number.');return}if(!TM.nid){alert('Add or select a nursery first.');return}if(!tmWoGuard())return;const selectedTenderId=val('woSelectTender')||findTenderByGemId(val('woTenderId'))?.id||'';if(!selectedTenderId){alert('Select the awarded Tender / GeM ID before saving this Work Order.');return}const existingId=tmEditingWorkOrderId;const existing=existingId?window.TenderMateDB.workOrders.find(x=>String(x.id)===String(existingId)):null;const file=tmPendingWorkOrder.file;let fileId=existing?.fileId||'';try{if(file){fileId=fileId||'WOFILE-'+Date.now()+'-'+Math.random().toString(36).slice(2);await tmDocSaveFile(fileId,file)}}catch(e){alert('Work order data can be saved, but the original file could not be stored: '+e.message);return}
+ const selectedTender=window.TenderMateDB.tenders.find(t=>String(t.id)===String(selectedTenderId));const selectedGem=selectedTender?tenderNumberOrGem(selectedTender):val('woTenderId');const selectedDivision=val('woDivision')||workOrderTenderDivision(selectedTender)||'';const record={...(existing||{}),id:existing?.id||'WO-'+Date.now(),number:n,tenderId:selectedTenderId,tenderGemId:selectedGem,division:selectedDivision,officeDivision:selectedDivision,buyer:val('woBuyer'),date:val('woDate'),financialYear:val('woFY'),quantity:val('woQty'),rate:val('woRate'),orderValue:val('woValue'),delivery:val('woDelivery'),contract:val('woContract'),period:val('woPeriod'),clone:val('woClone'),customerType:val('woCustomerType'),address:val('woAddress'),description:val('woDescription'),notes:val('woNotes'),fileId,fileName:file?.name||existing?.fileName||'',verificationStatus:'Needs verification',sellerGstin:tmPendingWorkOrder.sellerGstin||existing?.sellerGstin||'',sellerName:tmPendingWorkOrder.sellerName||existing?.sellerName||'',updatedDate:new Date().toISOString()};if(!existing)record.createdDate=new Date().toISOString();if(existing){const idx=window.TenderMateDB.workOrders.findIndex(x=>String(x.id)===String(existingId));window.TenderMateDB.workOrders[idx]=record}else window.TenderMateDB.workOrders.push(record);saveDB();tmEditingWorkOrderId=null;tmPendingWorkOrder={file:null,text:'',pages:0,extracted:{}};const b=document.getElementById('saveWorkOrderBtn');if(b)b.textContent='💾 Save Work Order & Original File';document.getElementById('woResult').innerHTML='<div class="result success"><b>'+ (existing?'Work order updated.':'Work order saved.')+'</b> Structured details and the original file are stored locally. Status: Needs verification.</div>';renderWorkOrders()}
 function editWorkOrder(id){const x=window.TenderMateDB.workOrders.find(w=>String(w.id)===String(id));if(!x){alert('Work order record not found.');return}openPage('workorders');tmEditingWorkOrderId=x.id;tmPendingWorkOrder={file:null,text:'',pages:0,extracted:{}};fillWorkOrderFields(x);syncWorkOrderSelectorsFromRecord(x);const b=document.getElementById('saveWorkOrderBtn');if(b)b.textContent='💾 Update Work Order';const r=document.getElementById('woAnalysisResult');if(r)r.innerHTML='<div class="result warning"><b>✏️ EDITING: '+esc(x.number||'Work Order')+'</b><br>Change any extracted details and click <b>Update Work Order</b>. The original file remains stored unless you select a replacement file.</div>';const p=document.getElementById('workorders');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})}
 async function openWorkOrderFile(id){const x=window.TenderMateDB.workOrders.find(w=>String(w.id)===String(id));if(!x||!x.fileId){alert('No original file is stored for this work order.');return}await openDocumentFile(x.fileId)}
 async function verifyWorkOrder(id){const x=window.TenderMateDB.workOrders.find(w=>String(w.id)===String(id));if(!x)return;if(!confirm('Confirm that you have reviewed the extracted work order details and they are correct?'))return;x.verificationStatus='Verified';x.verifiedDate=new Date().toISOString();x.verifiedByUser=true;x.updatedDate=new Date().toISOString();saveDB();renderWorkOrders()}
@@ -2114,6 +2157,221 @@ function askAI(){
  if(!e)return;if(!q){e.innerHTML='<div class="result warning">Enter a question.</div>';return}
  try{e.innerHTML=aiQueryEngine(q);}catch(err){console.error('TenderMate Ask AI query error',err);e.innerHTML='<div class="result error"><b>Ask AI could not complete the query.</b><br>Please try a more specific question such as “Is Sukma EMD paid?” or “Show awarded tenders”.</div>';}
 }
+</script>
+<script>
+/* ===== TenderMate AI: nurseries, tender pool, bids, payments, team (update 1) ===== */
+const TM_STAGES=['GeM Published','Tender ATC Received','Bid Preparation','EMD Paid','Bid Submitted','Under Evaluation','L1 / Award Awaited','Work Order Received','SD & APS Paid','Supply in Progress','Supply Completed','Bills Submitted','Bills Cleared','SD & APS Release Pending','Tender Closed','Not L1 / EMD Release','Cancelled'];
+const TM_STATUSES=['Open','Submitted','Technical Qualified','Financial Opened','L1','Won','Lost','Cancelled','Completed'];
+const TM_KINDS={emd:'EMD',fee:'Tender fee',sd:'Security deposit',aps:'APS'};
+const TM_MODES=['Online (net banking / UPI)','Demand draft','Bank guarantee','Cheque','Cash','Other'];
+const TM_PAY_STATUS={paid:'Paid',refund_requested:'Release requested',refunded:'Refunded',adjusted:'Adjusted / forfeited'};
+const tmMoney=v=>'₹'+Number(v||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const tmDmy=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'-'+m[2]+'-'+m[1]:(d||'')};
+function tmClosing(t){return t.basicInformation?.bidClosingDate||String(t.gemConditions?.bidEndDateTime||'').slice(0,10)||''}
+function tmTenderEMD(t){return numericMoney(t.departmentATC?.emd||t.gemConditions?.emdAmount||t.gemConditions?.emd)||0}
+function tmTenderEst(t){return numericMoney(t.departmentATC?.estimatedTenderValue||t.gemConditions?.estimatedBidValue||t.gemConditions?.estimatedValue)||0}
+function tmBidText(t){return [t.tenderNumber,t.tenderTitle,tenderDivision(t),t.basicInformation?.department,t.basicInformation?.buyer].join(' ').toLowerCase()}
+function tmErr(e){alert('Could not complete this: '+(e?.message||e))}
+
+function tmRenderBar(){
+  const e=document.getElementById('tmBar');if(!e)return;
+  if(!window.tmAuthUser){e.innerHTML='';return}
+  const opts=TM.nurseries.map(n=>`<option value="${esc(n.id)}"${n.id===TM.nid?' selected':''}>${esc(n.name)}</option>`).join('');
+  const roleTxt={owner:'Owner',manager:'Manager',staff:'Data entry',viewer:'View only'}[TM.role]||'';
+  e.innerHTML=(TM.nurseries.length?`<label for="tmNurserySel">Nursery</label><select id="tmNurserySel" onchange="tmSwitchNursery(this.value)">${opts}</select><span class="tm-role">${esc(roleTxt)}</span>`:'<span>No nursery yet.</span>')
+    +`<button class="light" onclick="openPage('nursery')">Profile</button>`+(TM.role==='owner'?`<button class="light" onclick="openPage('team')">Team</button>`:'')+`<button class="light" onclick="openPage('account')">Account</button>`;
+}
+async function tmSwitchNursery(nid){
+  try{if(TM.dirty)await tmCloudSyncAll();TM.digest='';TM.openPay=null;await tmCloudLoad({nid});tmRenderAll()}catch(e){tmErr(e)}
+}
+
+/* ---- tender pool and bids ---- */
+function tmRenderBids(){
+  const e=document.getElementById('bidList');if(!e)return;
+  if(!TM.nid){e.innerHTML='<div class="empty">Add a nursery first in Nursery Profile.</div>';return}
+  const view=val('bidView')||'open',q=(val('bidSearch')||'').toLowerCase();
+  let rows=window.TenderMateDB.tenders.filter(t=>t._cid).filter(t=>{const r=t.nt;
+    if(view==='open')return !r;if(view==='part')return r&&r.decision==='participating';
+    if(view==='won')return r&&r.decision==='participating'&&r.status==='Won';if(view==='no')return r&&r.decision==='not_interested';return true});
+  if(q)rows=rows.filter(t=>tmBidText(t).includes(q));
+  rows.sort((a,b)=>String(tmClosing(b)).localeCompare(String(tmClosing(a))));
+  if(!rows.length){e.innerHTML='<div class="empty">No tenders here. Upload tenders in Tender Analysis; they appear in this pool for every nursery.</div>';return}
+  const canAdd=tmCanAdd(),canEdit=tmCanEdit();
+  e.innerHTML='<div class="small" style="margin:6px 0">'+rows.length+' tender(s)</div>'+rows.map(t=>{
+    const r=t.nt,cid=t._cid,closing=tmClosing(t),ms=Date.parse(closing),left=Number.isFinite(ms)?Math.ceil((ms-Date.now())/86400000):null;
+    const emd=tmTenderEMD(t),est=tmTenderEst(t),qty=t.quantity?.total||t.departmentATC?.requiredQuantity||t.gemConditions?.totalQuantity||'';
+    const head=`<div class="bid-head"><div><b>${esc(t.tenderNumber)}</b><div class="mini">${esc(t.tenderTitle||'')}</div></div>`
+      +`<div>${r?(r.decision==='participating'?`<span class="badge ${r.status==='Won'?'badge-green':'badge-blue'}">${esc(r.status)}</span>`:'<span class="badge badge-orange">Not interested</span>'):'<span class="badge">Open for decision</span>'}</div></div>`;
+    const meta=`<div class="small">${esc(tenderDivision(t)||t.basicInformation?.department||'')} · Closing ${esc(tmDmy(closing)||'—')}${left!==null?(left<0?' (closed)':' ('+left+' days left)'):''}<br>Quantity ${esc(qty||'—')} · Estimate ${est?tmMoney(est):'—'} · EMD ${emd?tmMoney(emd):'—'}</div>`;
+    let act='';
+    if(!r){act=canAdd?`<button data-bid="part" data-id="${esc(cid)}">Participate</button> <button class="light" data-bid="no" data-id="${esc(cid)}">Not interested</button>`:'<span class="small">View only</span>'}
+    else if(r.decision==='not_interested'){act=canEdit?`<button class="light" data-bid="withdraw" data-id="${esc(cid)}">Reconsider</button>`:''}
+    else{
+      const sel=(f,list,cur)=>canEdit?`<select data-bidfield="${f}" data-id="${esc(cid)}">${list.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')}</select>`:`<b>${esc(cur)}</b>`;
+      act=`<div class="form-grid"><div><label>Stage</label>${sel('stage',TM_STAGES,r.stage)}</div><div><label>Status</label>${sel('status',TM_STATUSES,r.status)}</div></div>`
+        +`<button class="secondary" data-bid="pay" data-id="${esc(cid)}">${TM.openPay===cid?'Hide payments':'EMD, fee, SD and APS'}</button>`
+        +(canEdit?` <button class="light" data-bid="withdraw" data-id="${esc(cid)}">Withdraw</button>`:'')
+        +(TM.openPay===cid?tmPayPanel(t):'');
+    }
+    return `<div class="bid-card">${head}${meta}<div style="margin-top:10px">${act}</div></div>`;
+  }).join('');
+}
+function tmPayPanel(t){
+  const cid=t._cid,rows=TM.pays.filter(p=>p.tender_id===cid).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  const canAdd=tmCanAdd(),canEdit=tmCanEdit();
+  const list=rows.length?rows.map(p=>`<div class="pay-row"><div><b>${esc(TM_KINDS[p.kind]||p.kind)}: ${tmMoney(p.amount)}</b> <span class="badge">${esc(TM_PAY_STATUS[p.status]||p.status)}</span>`
+    +`<div class="mini">${esc(p.mode||'Mode not added')}${p.reference?' · '+esc(p.reference):''}${p.paid_date?' · paid '+esc(tmDmy(p.paid_date)):''}${p.status==='refunded'&&p.refund_date?' · refunded '+esc(tmDmy(p.refund_date))+(p.refund_amount!=null?' '+tmMoney(p.refund_amount):''):''}</div></div>`
+    +(canEdit?`<div><select data-paystatus="${esc(p.id)}" data-id="${esc(cid)}">${Object.entries(TM_PAY_STATUS).map(([k,v])=>`<option value="${k}"${k===p.status?' selected':''}>${v}</option>`).join('')}</select> <button class="small light" data-bid="paydel" data-pid="${esc(p.id)}" data-id="${esc(cid)}">Delete</button></div>`:'')+'</div>').join(''):'<div class="small">No payments recorded.</div>';
+  const emd=tmTenderEMD(t);
+  const form=canAdd?`<div class="pay-form" data-id="${esc(cid)}"><div class="form-grid">`
+    +`<div><label>Type</label><select class="pf-kind">${Object.entries(TM_KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>`
+    +`<div><label>Amount (₹)</label><input class="pf-amount" type="number" step="any" value="${emd||''}"></div>`
+    +`<div><label>Mode of payment</label><select class="pf-mode">${TM_MODES.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>`
+    +`<div><label>Reference (UTR / DD / cheque no.)</label><input class="pf-ref"></div>`
+    +`<div><label>Date paid</label><input class="pf-date" type="date" value="${today()}"></div>`
+    +`<div class="full"><label>Notes</label><input class="pf-notes"></div></div><button data-bid="addpay" data-id="${esc(cid)}">Add payment</button></div>`:'';
+  return `<div class="pay-panel">${list}${form}</div>`;
+}
+async function tmBidAction(act,cid,btn){
+  const sb=tmSupabase,t=window.TenderMateDB.tenders.find(x=>x._cid===cid);if(!t)return;
+  try{
+    if(act==='part'||act==='no'){
+      const z=await sb.from('nursery_tenders').insert({nursery_id:TM.nid,tender_id:cid,decision:act==='part'?'participating':'not_interested',status:'Open',stage:act==='part'?'Bid Preparation':'GeM Published'}).select('*').single();
+      if(z.error)throw z.error;TM.nt.push(z.data);
+    }else if(act==='withdraw'){
+      const r=t.nt;if(!r)return;if(!confirm(r.decision==='participating'?'Withdraw this nursery from the tender? Its payments stay recorded.':'Move this tender back to the waiting list?'))return;
+      const z=await sb.from('nursery_tenders').delete().eq('id',r.id);if(z.error)throw z.error;TM.nt=TM.nt.filter(x=>x.id!==r.id);
+    }else if(act==='pay'){TM.openPay=TM.openPay===cid?null:cid}
+    else if(act==='addpay'){
+      const f=btn.closest('.pay-form'),g=c=>f.querySelector(c).value;
+      const amount=parseFloat(g('.pf-amount'));if(!(amount>0)){alert('Enter the amount.');return}
+      const z=await sb.from('nursery_payments').insert({nursery_id:TM.nid,tender_id:cid,kind:g('.pf-kind'),amount,mode:g('.pf-mode'),reference:g('.pf-ref')||null,paid_date:g('.pf-date')||null,notes:g('.pf-notes')||null}).select('*').single();
+      if(z.error)throw z.error;TM.pays.push(z.data);
+    }else if(act==='paydel'){
+      if(!confirm('Delete this payment entry?'))return;const pid=btn.dataset.pid;
+      const z=await sb.from('nursery_payments').delete().eq('id',pid);if(z.error)throw z.error;TM.pays=TM.pays.filter(p=>p.id!==pid);
+    }
+    tmOverlay();tmRenderBids();updateStats();renderDashboard();TM.digest='';
+  }catch(e){tmErr(e)}
+}
+async function tmBidField(el){
+  const cid=el.dataset.id,t=window.TenderMateDB.tenders.find(x=>x._cid===cid);if(!t||!t.nt)return;
+  try{
+    if(el.dataset.bidfield){
+      const z=await tmSupabase.from('nursery_tenders').update({[el.dataset.bidfield]:el.value,updated_at:new Date().toISOString()}).eq('id',t.nt.id).select('*').single();
+      if(z.error)throw z.error;Object.assign(t.nt,z.data);
+    }else if(el.dataset.paystatus){
+      const p=TM.pays.find(x=>x.id===el.dataset.paystatus),patch={status:el.value,updated_at:new Date().toISOString()};
+      if(el.value==='refunded'){const d=prompt('Date received back (YYYY-MM-DD)',today());if(d===null){tmRenderBids();return}patch.refund_date=d||today();patch.refund_amount=p.amount}
+      const z=await tmSupabase.from('nursery_payments').update(patch).eq('id',p.id).select('*').single();
+      if(z.error)throw z.error;Object.assign(p,z.data);
+    }
+    tmOverlay();tmRenderBids();updateStats();renderDashboard();TM.digest='';
+  }catch(e){tmErr(e);tmRenderBids()}
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-bid]');if(b)tmBidAction(b.dataset.bid,b.dataset.id,b)});
+document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&(el.dataset.bidfield||el.dataset.paystatus))tmBidField(el)});
+
+/* ---- nursery profile ---- */
+const TM_NF=[['name','Nursery (firm) name'],['trade_name','Trade name as on GST / GeM'],['pan','PAN'],['gstin','GSTIN (add each state, separated by commas)'],['address','Address'],['phone','Mobile'],['email','Email'],['reg_no','Registration certificate number'],['signatory','Signatory shown on letters, like Mg. Partner'],['bank_account_name','Bank account holder name'],['bank_name','Bank name'],['bank_branch','Branch'],['bank_account_no','Account number'],['bank_ifsc','IFSC code']];
+function tmRenderNursery(){
+  const e=document.getElementById('nurseryForm'),box=document.getElementById('nurseryNewBox');if(!e)return;
+  const n=tmNursery();
+  if(box)box.style.display=(!TM.nurseries.length||TM.nurseries.some(x=>x.role==='owner'))?'':'none';
+  if(!n){e.innerHTML='<div class="empty">No nursery yet. Add one below.</div>';return}
+  const ro=!tmCanEdit();
+  e.innerHTML='<div class="form-grid">'+TM_NF.map(([k,l])=>`<div${k==='address'?' class="full"':''}><label>${esc(l)}</label><input id="nf_${k}" value="${esc(n[k]||'')}"${ro?' readonly':''}></div>`).join('')+'</div>'
+    +(ro?'<div class="small">Only the owner or a manager can change these details.</div>':'<button onclick="tmSaveNursery()">Save nursery details</button><div id="nurseryMsg"></div>')
+    +'<div class="small" style="margin-top:8px">The PAN is used to match work orders to the nursery that won them.</div>';
+}
+async function tmSaveNursery(){
+  const n=tmNursery();if(!n)return;const patch={};
+  for(const [k] of TM_NF)patch[k]=(document.getElementById('nf_'+k)?.value||'').trim();
+  if(!patch.name){alert('Enter the nursery name.');return}
+  patch.pan=patch.pan.toUpperCase();
+  if(!patch.pan){const g=(patch.gstin.match(/\b\d{2}([A-Z]{5}\d{4}[A-Z])[1-9A-Z]Z[0-9A-Z]\b/i)||[])[1];if(g)patch.pan=g.toUpperCase()}
+  if(patch.pan&&!/^[A-Z]{5}\d{4}[A-Z]$/.test(patch.pan)){alert('PAN looks wrong. It has 5 letters, 4 digits and 1 letter.');return}
+  for(const k of Object.keys(patch))if(patch[k]==='')patch[k]=null;
+  try{
+    const z=await tmSupabase.from('nurseries').update(patch).eq('id',n.id).select('*').single();
+    if(z.error)throw z.error;Object.assign(n,z.data);TM.digest='';tmRenderBar();tmRenderNursery();
+    document.getElementById('nurseryMsg').innerHTML='<div class="result success">Saved.</div>';
+  }catch(e){tmErr(e)}
+}
+async function tmCreateNursery(){
+  const name=val('newNurseryName');if(!name){alert('Enter the nursery name.');return}
+  try{
+    const z=await tmSupabase.rpc('tm_create_nursery',{p_name:name});if(z.error)throw z.error;
+    setVal('newNurseryName','');TM.digest='';await tmCloudLoad({nid:z.data});tmRenderAll();openPage('nursery');
+  }catch(e){tmErr(e)}
+}
+
+/* ---- team ---- */
+async function tmRenderTeam(){
+  const e=document.getElementById('teamBody');if(!e)return;
+  if(TM.role!=='owner'){e.innerHTML='<div class="empty">Only the owner manages the team.</div>';return}
+  const z=await tmSupabase.rpc('tm_list_members',{p_nursery:TM.nid});
+  if(z.error){e.innerHTML='<div class="result error">'+esc(z.error.message)+'</div>';return}
+  const names={owner:'Owner',manager:'Manager',staff:'Data entry',viewer:'View only'};
+  e.innerHTML='<p class="small">For '+esc(tmNursery()?.name||'')+'. Create the login first in Supabase (Authentication, Users), then add the email here.</p>'
+    +(z.data||[]).map(u=>`<div class="pay-row"><div>${esc(u.email)} <span class="badge">${esc(names[u.role]||u.role)}</span></div>${u.role!=='owner'?`<button class="small light" onclick="tmRemoveMember('${esc(u.user_id)}')">Remove</button>`:''}</div>`).join('')
+    +`<div class="form-grid" style="margin-top:12px"><div><label>Email</label><input id="teamEmail" type="email"></div><div><label>Access</label><select id="teamRole"><option value="staff">Data entry: can add, cannot edit or delete</option><option value="manager">Manager: can add, edit and delete</option><option value="viewer">View only</option></select></div></div><button onclick="tmAddMember()">Add person</button><div id="teamMsg"></div>`;
+}
+async function tmAddMember(){
+  const z=await tmSupabase.rpc('tm_add_member',{p_nursery:TM.nid,p_email:val('teamEmail'),p_role:val('teamRole')});
+  if(z.error){document.getElementById('teamMsg').innerHTML='<div class="result error">'+esc(z.error.message)+'</div>';return}
+  await tmRenderTeam();document.getElementById('teamMsg').innerHTML='<div class="result success">Added.</div>';
+}
+async function tmRemoveMember(uid){
+  if(!confirm('Remove this person from the nursery?'))return;
+  const z=await tmSupabase.rpc('tm_remove_member',{p_nursery:TM.nid,p_user:uid});if(z.error)return tmErr(z.error);tmRenderTeam();
+}
+
+/* ---- work order winner check ---- */
+function tmWoSeller(text){
+  const t=String(text||''),i=t.search(/Seller\s*Details/i),seg=i>=0?t.slice(i,i+1800):t;
+  const g=[...new Set(seg.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g)||[])];
+  const nm=(seg.match(/Company\s*Name\s*:?\s*([^\n]+)/i)||[])[1]||'';
+  tmPendingWorkOrder.sellerGstin=g.join(', ');tmPendingWorkOrder.sellerName=nm.split(/\s{3,}/)[0].trim();
+}
+function tmWoPans(){return String(tmPendingWorkOrder.sellerGstin||'').split(', ').filter(Boolean).map(g=>g.slice(2,12))}
+function tmWoSellerNote(){
+  const p=tmPendingWorkOrder,pans=tmWoPans();
+  if(!pans.length)return '<br><span class="mini">The seller GSTIN was not found in this document, so the winner could not be checked.</span>';
+  const n=tmNursery(),mine=String(n?.pan||'').toUpperCase();
+  let h='<br><b>Awarded to:</b> '+esc(p.sellerName||'')+' · GSTIN '+esc(p.sellerGstin);
+  if(mine&&pans.includes(mine))h+=' <span class="badge badge-green">Matches '+esc(n.name)+'</span>';
+  else{const o=TM.nurseries.find(x=>x.pan&&pans.includes(String(x.pan).toUpperCase()));
+    h+=o?' <span class="badge badge-red">This work order belongs to '+esc(o.name)+'. Switch the nursery at the top.</span>':' <span class="badge badge-orange">No nursery has this PAN. Add the PAN in Nursery Profile.</span>'}
+  return h;
+}
+function tmWoGuard(){
+  const pans=tmWoPans();if(!pans.length)return true;
+  const n=tmNursery(),mine=String(n?.pan||'').toUpperCase();if(mine&&pans.includes(mine))return true;
+  return confirm('The seller on this work order does not match '+(n?.name||'this nursery')+' (PAN '+(mine||'not set')+'). Save it for this nursery anyway?');
+}
+
+/* ---- wrappers so existing screens show this nursery ---- */
+const _tmRenderDashboard=renderDashboard;
+renderDashboard=function(){return tmMine(_tmRenderDashboard)};
+const _tmAskAI=askAI;
+askAI=function(){return tmMine(_tmAskAI)};
+workOrderTenderCandidates=function(){return (window.TenderMateDB.tenders||[]).filter(t=>t.nt&&t.nt.decision==='participating')};
+deleteTender=async function(id){
+  const t=window.TenderMateDB.tenders.find(x=>String(x.id)===String(id));if(!t)return;
+  if(!tmCanEdit()){alert('Only the owner or a manager can delete a tender.');return}
+  try{
+    if(t._cid){
+      const [a,b]=await Promise.all([tmSupabase.from('nursery_tenders').select('id').eq('tender_id',t._cid),tmSupabase.from('work_orders').select('id').eq('tender_id',t._cid)]);
+      if((a.data||[]).length||(b.data||[]).length){alert('A nursery has a bid or work order on this tender. Remove those first. Deleting here would remove the tender for every nursery.');return}
+    }
+    if(!confirm('Delete this tender from the common pool? It disappears for every nursery.'))return;
+    if(t._cid){const r=await tmSupabase.from('tenders').delete().eq('id',t._cid);if(r.error)throw r.error}
+    window.TenderMateDB.tenders=window.TenderMateDB.tenders.filter(x=>x!==t);TM.snap.tenders?.delete(String(t.id));saveDB();renderTenders();
+  }catch(e){tmErr(e)}
+};
+
+['tenderEMDStatus','tenderSDStatus','tenderAPSStatus'].forEach(id=>{const e=document.getElementById(id);if(e){e.disabled=true;e.title='Set from the payments in Tender Pool & Bids'}});
 loadDB();tmRepairLegacyDuplicates();updateStats();renderDashboard();renderTenders();renderDocuments();initTenderMateCloud();
 </script>
 </body></html>
